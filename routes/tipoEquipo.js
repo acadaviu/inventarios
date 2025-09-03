@@ -1,0 +1,76 @@
+const { Router } = require('express');
+const TipoEquipo = require('../models/TipoEquipo');
+const { validationResult, check } = require('express-validator');
+
+const router = Router();
+
+router.post('/', [
+    check('nombre', 'El nombre es obligatorio').not().isEmpty(),
+    check('estado', 'El estado es obligatorio').isIn([ 'Activo', 'Inactivo' ]),
+], async function(req, res) {
+    
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ message: errors.array() }); 
+        }
+
+        let tipoEquipo = new TipoEquipo();
+        tipoEquipo.nombre = req.body.nombre;
+        tipoEquipo.estado = req.body.estado;
+        tipoEquipo.fechaCreacion = new Date();
+        tipoEquipo.fechaActualizacion = new Date();
+
+        await tipoEquipo.save();
+        res.status(201).json(tipoEquipo);
+
+    } catch (error){
+        console.log(error);
+        res.status(500).json('Error del servidor')
+    }
+
+});
+
+router.get('/', async function(req, res) {
+    try {
+        const tipoEquipo = await TipoEquipo.find();  
+        res.send(tipoEquipo);
+
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('Error del servidor')
+    }
+});
+
+
+router.put('/:tipoEquipoId', [
+    check('nombre', 'El nombre es obligatorio').not().isEmpty(),
+    check('estado', 'El estado es obligatorio').isIn([ 'Activo', 'Inactivo' ]),
+], async function(req, res) {
+    
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ message: errors.array() });  
+        }
+
+        let tipoEquipo = await TipoEquipo.findById(req.params.tipoEquipoId);
+        if (!tipoEquipo) {
+            return res.status(400).send('No existe');
+        }
+        
+        tipoEquipo.nombre = req.body.nombre;
+        tipoEquipo.estado = req.body.estado;
+        tipoEquipo.fechaActualizacion = new Date();
+
+        tipoEquipo = await tipoEquipo.save();
+        res.send(tipoEquipo)
+
+    } catch (error){
+        console.log(error);
+        res.status(500).send('message error')
+    }
+
+});
+
+module.exports = router;
